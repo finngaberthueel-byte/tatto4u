@@ -1,0 +1,1340 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TATTOO4U – Wetzikon</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Barlow+Condensed:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.css"/>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@latest/dist/umd/lucide.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root {
+  --bg:       #080808;
+  --bg2:      #0e0e0e;
+  --bg3:      #131313;
+  --red:      #c0222a;
+  --red-dark: #8a1219;
+  --red-glow: rgba(192,34,42,0.18);
+  --white:    #f0ece4;
+  --grey:     #999;
+  --grey-dim: #444;
+  --border:   #1e1e1e;
+  --font-h:   'Bebas Neue', sans-serif;
+  --font-c:   'Barlow Condensed', sans-serif;
+  --font-b:   'Barlow', sans-serif;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--white);
+  font-family: var(--font-b);
+  overflow-x: hidden;
+}
+
+/* GRAIN */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 200px;
+  opacity: 0.035;
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--red)}
+
+/* ── HEADER ── */
+header {
+  position: fixed;
+  top:0;left:0;right:0;
+  z-index:500;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding: 0 2.5rem;
+  height: 60px;
+  background: rgba(8,8,8,0.95);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+  transition: border-color 0.3s;
+}
+
+.h-logo {
+  font-family: var(--font-h);
+  font-size: 1.7rem;
+  letter-spacing: 0.06em;
+  color: var(--white);
+  text-decoration: none;
+}
+.h-logo span { color: var(--red); }
+
+.h-nav {
+  display:flex;
+  gap:2rem;
+  align-items:center;
+}
+.h-nav a {
+  font-family: var(--font-c);
+  font-size:0.85rem;
+  font-weight:600;
+  letter-spacing:0.12em;
+  text-transform:uppercase;
+  color:var(--grey);
+  text-decoration:none;
+  transition: color 0.2s;
+}
+.h-nav a:hover { color: var(--white); }
+
+.h-call {
+  display:flex;
+  align-items:center;
+  gap:0.5rem;
+  background: var(--red);
+  color: var(--white);
+  padding: 0.5rem 1.2rem;
+  font-family: var(--font-c);
+  font-size:0.82rem;
+  font-weight:700;
+  letter-spacing:0.1em;
+  text-transform:uppercase;
+  text-decoration:none;
+  transition: background 0.2s;
+  clip-path: polygon(6px 0%, 100% 0%, calc(100% - 6px) 100%, 0% 100%);
+}
+.h-call:hover { background: var(--red-dark); }
+.h-call .num { display:inline; }
+.h-call .ico { display:none; }
+
+@media(max-width:768px){
+  .h-nav { display:none; }
+  .h-call .num { display:none; }
+  .h-call .ico { display:flex; }
+  .h-call { padding:0.55rem 0.75rem; clip-path:none; border-radius:2px; }
+  header { padding:0 1.2rem; }
+}
+
+/* ── FLOATING CTA (Mobile) ── */
+.float-call {
+  display:none;
+  position:fixed;
+  bottom:1.4rem;
+  right:1.4rem;
+  z-index:400;
+  width:56px;height:56px;
+  background:var(--red);
+  border-radius:50%;
+  align-items:center;
+  justify-content:center;
+  text-decoration:none;
+  box-shadow: 0 0 24px rgba(192,34,42,0.5);
+  animation: pulse 2.5s ease-in-out infinite;
+}
+.float-call svg { color:#fff; }
+@keyframes pulse {
+  0%,100%{ box-shadow:0 0 24px rgba(192,34,42,0.5); }
+  50%{ box-shadow:0 0 40px rgba(192,34,42,0.8); }
+}
+@media(max-width:768px){ .float-call{display:flex;} }
+
+/* ── HERO ── */
+#hero {
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-end;
+  padding: 0 0 5rem;
+  position:relative;
+  overflow:hidden;
+}
+
+.hero-bg-pattern {
+  position:absolute;
+  inset:0;
+  background:
+    repeating-linear-gradient(
+      -55deg,
+      transparent,
+      transparent 40px,
+      rgba(255,255,255,0.012) 40px,
+      rgba(255,255,255,0.012) 41px
+    ),
+    radial-gradient(ellipse 70% 70% at 70% 30%, rgba(192,34,42,0.08) 0%, transparent 60%),
+    var(--bg);
+}
+
+.hero-year {
+  position:absolute;
+  top:50%;
+  right:-0.05em;
+  transform:translateY(-50%);
+  font-family:var(--font-h);
+  font-size:clamp(12rem, 28vw, 22rem);
+  color:transparent;
+  -webkit-text-stroke: 1px rgba(255,255,255,0.04);
+  line-height:1;
+  pointer-events:none;
+  user-select:none;
+  letter-spacing:-0.02em;
+}
+
+.hero-tag {
+  display:flex;
+  align-items:center;
+  gap:0.8rem;
+  font-family:var(--font-c);
+  font-size:0.72rem;
+  font-weight:600;
+  letter-spacing:0.2em;
+  text-transform:uppercase;
+  color:var(--grey);
+  margin-bottom:1.2rem;
+}
+.hero-tag::before {
+  content:'';
+  display:block;
+  width:30px;height:1px;
+  background:var(--red);
+}
+
+.hero-content {
+  position:relative;
+  padding: 7rem 2.5rem 0;
+}
+
+.hero-title {
+  font-family:var(--font-h);
+  font-size: clamp(5rem, 18vw, 14rem);
+  line-height:0.9;
+  letter-spacing:0.01em;
+  color:var(--white);
+  margin-bottom:0.1em;
+}
+.hero-title .red { color:var(--red); display:block; }
+
+.hero-sub-row {
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:2rem;
+  flex-wrap:wrap;
+  margin-top:1.5rem;
+}
+
+.hero-slogan {
+  font-family:var(--font-b);
+  font-size:clamp(0.9rem, 2vw, 1.1rem);
+  font-weight:300;
+  font-style:italic;
+  color:var(--grey);
+  max-width:400px;
+  line-height:1.6;
+}
+
+.hero-btns {
+  display:flex;
+  gap:1rem;
+  align-items:center;
+  flex-wrap:wrap;
+}
+
+.btn-red {
+  display:inline-flex;
+  align-items:center;
+  gap:0.5rem;
+  background:var(--red);
+  color:#fff;
+  padding:0.85rem 2rem;
+  font-family:var(--font-c);
+  font-size:0.85rem;
+  font-weight:700;
+  letter-spacing:0.12em;
+  text-transform:uppercase;
+  text-decoration:none;
+  transition: background 0.2s, transform 0.2s;
+  clip-path: polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);
+}
+.btn-red:hover { background:var(--red-dark); transform:translateY(-2px); }
+
+.btn-outline {
+  display:inline-flex;
+  align-items:center;
+  gap:0.5rem;
+  border:1px solid var(--grey-dim);
+  color:var(--white);
+  padding:0.85rem 2rem;
+  font-family:var(--font-c);
+  font-size:0.85rem;
+  font-weight:600;
+  letter-spacing:0.12em;
+  text-transform:uppercase;
+  text-decoration:none;
+  transition:border-color 0.2s,color 0.2s, transform 0.2s;
+  white-space:nowrap;
+}
+.btn-outline:hover { border-color:var(--red); color:var(--red); transform:translateY(-2px); }
+
+.btn-outline .mob { display:none; }
+.btn-outline .dsk { display:flex; align-items:center; gap:0.5rem; }
+@media(max-width:768px){
+  .btn-outline .dsk { display:none; }
+  .btn-outline .mob { display:flex; align-items:center; gap:0.5rem; }
+}
+
+.hero-scroll-hint {
+  position:absolute;
+  bottom:2rem;
+  left:50%;
+  transform:translateX(-50%);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:0.5rem;
+}
+.scroll-arrow {
+  width:1px;height:50px;
+  background:linear-gradient(to bottom, transparent, var(--red));
+  animation:arrowAnim 1.6s ease-in-out infinite;
+}
+@keyframes arrowAnim {
+  0%,100%{transform:scaleY(0.5) translateY(-10px);opacity:0.3;}
+  50%{transform:scaleY(1) translateY(0);opacity:1;}
+}
+
+@media(max-width:768px){
+  .hero-title { font-size:clamp(4rem,20vw,6rem); }
+  .hero-content { padding:0 1.2rem; }
+  .hero-tag { left:1.2rem; }
+  .hero-sub-row { flex-direction:column; align-items:flex-start; }
+  .hero-year { font-size:50vw; right:-0.05em; }
+}
+
+/* ── SECTION BASE ── */
+section { padding:6rem 2.5rem; }
+.inner { max-width:1100px; margin:0 auto; }
+
+.sec-eyebrow {
+  display:flex;
+  align-items:center;
+  gap:0.8rem;
+  font-family:var(--font-c);
+  font-size:0.72rem;
+  font-weight:600;
+  letter-spacing:0.2em;
+  text-transform:uppercase;
+  color:var(--red);
+  margin-bottom:1rem;
+}
+.sec-eyebrow::before {
+  content:'';
+  display:block;
+  width:24px;height:1px;
+  background:var(--red);
+  flex-shrink:0;
+}
+
+.sec-title {
+  font-family:var(--font-h);
+  font-size:clamp(2.8rem,6vw,5rem);
+  line-height:0.95;
+  letter-spacing:0.02em;
+  color:var(--white);
+  margin-bottom:2rem;
+}
+
+/* ── FADE IN ── */
+.fi {
+  opacity:0;
+  transform:translateY(30px);
+  transition:opacity 0.65s ease, transform 0.65s ease;
+}
+.fi.on { opacity:1; transform:translateY(0); }
+.fi.d1{transition-delay:.08s}.fi.d2{transition-delay:.16s}.fi.d3{transition-delay:.24s}
+.fi.d4{transition-delay:.32s}.fi.d5{transition-delay:.40s}.fi.d6{transition-delay:.48s}
+
+/* ── ÜBER UNS ── */
+#about { background:var(--bg2); position:relative; overflow:hidden; }
+
+#about::before {
+  content:'ART';
+  position:absolute;
+  right:-0.05em;
+  bottom:-0.15em;
+  font-family:var(--font-h);
+  font-size:clamp(8rem,22vw,18rem);
+  color:transparent;
+  -webkit-text-stroke:1px rgba(255,255,255,0.03);
+  pointer-events:none;
+  user-select:none;
+  line-height:1;
+}
+
+.about-grid {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:5rem;
+  align-items:start;
+}
+
+.about-img {
+  position:relative;
+  aspect-ratio:3/4;
+  background:var(--bg3);
+  border:1px solid var(--border);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+}
+.about-img-inner {
+  width:100%;height:100%;
+  background:
+    repeating-linear-gradient(45deg,transparent,transparent 2px,rgba(192,34,42,0.03) 2px,rgba(192,34,42,0.03) 4px),
+    var(--bg3);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.about-img-label {
+  position:absolute;
+  bottom:0;left:0;right:0;
+  padding:1rem 1.5rem;
+  background:linear-gradient(to top, rgba(8,8,8,0.95), transparent);
+  font-family:var(--font-c);
+  font-size:0.72rem;
+  letter-spacing:0.12em;
+  text-transform:uppercase;
+  color:var(--grey);
+}
+.about-img-label strong { color:var(--red); }
+
+.about-img::after {
+  content:'';
+  position:absolute;
+  top:0;left:0;
+  width:3px;height:60%;
+  background:var(--red);
+}
+
+.about-right {}
+.about-right p {
+  font-size:0.95rem;
+  font-weight:300;
+  color:var(--grey);
+  line-height:1.9;
+  margin-bottom:1.2rem;
+}
+.about-right p strong { color:var(--white); font-weight:600; }
+
+.about-nums {
+  display:flex;
+  gap:2.5rem;
+  margin-top:2.5rem;
+  padding-top:2rem;
+  border-top:1px solid var(--border);
+}
+.num-item {}
+.num-val {
+  font-family:var(--font-h);
+  font-size:3rem;
+  color:var(--red);
+  line-height:1;
+}
+.num-lbl {
+  font-family:var(--font-c);
+  font-size:0.72rem;
+  letter-spacing:0.1em;
+  text-transform:uppercase;
+  color:var(--grey-dim);
+  margin-top:0.2rem;
+}
+
+@media(max-width:768px){
+  .about-grid{grid-template-columns:1fr;gap:2.5rem;}
+  .about-img{aspect-ratio:4/3;}
+  section{padding:4rem 1.2rem;}
+}
+
+/* ── SERVICES ── */
+#services { background:var(--bg); }
+
+.services-grid {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:1px;
+  border:1px solid var(--border);
+  margin-top:2rem;
+}
+
+.svc {
+  background:var(--bg2);
+  padding:2.5rem 2rem;
+  position:relative;
+  overflow:hidden;
+  transition:background 0.3s;
+}
+.svc:hover { background:var(--bg3); }
+
+.svc::before {
+  content:'';
+  position:absolute;
+  top:0;left:0;right:0;
+  height:2px;
+  background:var(--red);
+  transform:scaleX(0);
+  transform-origin:left;
+  transition:transform 0.4s ease;
+}
+.svc:hover::before { transform:scaleX(1); }
+
+.svc-num {
+  font-family:var(--font-h);
+  font-size:3.5rem;
+  color:rgba(255,255,255,0.04);
+  line-height:1;
+  margin-bottom:1rem;
+}
+.svc-icon {
+  width:44px;height:44px;
+  border:1px solid var(--border);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  color:var(--red);
+  margin-bottom:1.2rem;
+}
+.svc h3 {
+  font-family:var(--font-h);
+  font-size:1.6rem;
+  letter-spacing:0.04em;
+  color:var(--white);
+  margin-bottom:0.8rem;
+}
+.svc p {
+  font-size:0.87rem;
+  font-weight:300;
+  color:var(--grey);
+  line-height:1.8;
+}
+
+.svc-note {
+  margin-top:2rem;
+  padding:1rem 1.5rem;
+  border-left:3px solid var(--red);
+  background:rgba(192,34,42,0.06);
+  font-family:var(--font-c);
+  font-size:0.85rem;
+  letter-spacing:0.04em;
+  color:var(--grey);
+}
+.svc-note strong { color:var(--white); }
+
+@media(max-width:768px){
+  .services-grid{grid-template-columns:1fr;}
+}
+
+/* ── PORTFOLIO ── */
+#portfolio {
+  background:var(--bg2);
+  padding-bottom:5rem;
+}
+
+.port-header {
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-end;
+  margin-bottom:2rem;
+  flex-wrap:wrap;
+  gap:1rem;
+}
+
+.port-grid {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  grid-template-rows:repeat(2,220px);
+  gap:4px;
+}
+.port-item {
+  background:var(--bg3);
+  border:1px solid var(--border);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:0.6rem;
+  color:var(--grey-dim);
+  font-family:var(--font-c);
+  font-size:0.72rem;
+  letter-spacing:0.12em;
+  text-transform:uppercase;
+  transition:border-color 0.3s, background 0.3s;
+  cursor:default;
+  position:relative;
+  overflow:hidden;
+}
+.port-item:hover { background:var(--bg); border-color:var(--grey-dim); }
+.port-item svg { opacity:0.2; }
+.port-item.big {
+  grid-column:span 2;
+}
+
+.port-note {
+  margin-top:1.5rem;
+  font-family:var(--font-c);
+  font-size:0.8rem;
+  letter-spacing:0.08em;
+  color:var(--grey-dim);
+  text-align:center;
+}
+.port-note a { color:var(--red); text-decoration:none; }
+
+@media(max-width:768px){
+  .port-grid{grid-template-columns:1fr 1fr;grid-template-rows:auto;}
+  .port-item{height:140px;}
+  .port-item.big{grid-column:span 2;}
+}
+
+/* ── TERMIN ── */
+#termin {
+  background:var(--bg);
+  position:relative;
+  overflow:hidden;
+}
+#termin::before {
+  content:'';
+  position:absolute;
+  top:0;left:0;bottom:0;
+  width:3px;
+  background:linear-gradient(to bottom, transparent, var(--red), transparent);
+}
+
+.termin-grid {
+  display:grid;
+  grid-template-columns:1fr 1.6fr;
+  gap:5rem;
+  align-items:start;
+}
+.termin-left {}
+.termin-left p {
+  font-size:0.9rem;
+  font-weight:300;
+  color:var(--grey);
+  line-height:1.8;
+  margin-bottom:2rem;
+}
+.termin-contact-row {
+  display:flex;
+  align-items:center;
+  gap:1rem;
+  margin-bottom:1rem;
+  font-family:var(--font-c);
+  font-size:0.85rem;
+  letter-spacing:0.04em;
+  color:var(--grey);
+}
+.termin-contact-row svg { color:var(--red); flex-shrink:0; }
+.termin-contact-row a { color:var(--white); text-decoration:none; transition:color 0.2s; }
+.termin-contact-row a:hover { color:var(--red); }
+
+.form-row { display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:1rem; }
+.form-row.full { grid-template-columns:1fr; }
+
+.fg { display:flex; flex-direction:column; gap:0.4rem; margin-bottom:1rem; }
+.fg label {
+  font-family:var(--font-c);
+  font-size:0.72rem;
+  font-weight:600;
+  letter-spacing:0.14em;
+  text-transform:uppercase;
+  color:var(--grey-dim);
+}
+.fg input,
+.fg select,
+.fg textarea {
+  background:var(--bg2);
+  border:1px solid var(--border);
+  border-bottom:1px solid var(--grey-dim);
+  color:var(--white);
+  padding:0.75rem 1rem;
+  font-family:var(--font-b);
+  font-size:0.9rem;
+  font-weight:300;
+  outline:none;
+  transition:border-color 0.2s;
+  width:100%;
+}
+.fg input:focus,
+.fg select:focus,
+.fg textarea:focus { border-color:var(--red); }
+.fg input::placeholder,
+.fg textarea::placeholder { color:var(--grey-dim); }
+.fg select { appearance:none; cursor:pointer; }
+.fg textarea { resize:vertical; min-height:110px; }
+
+.form-check {
+  display:flex; align-items:flex-start; gap:0.7rem; margin-bottom:1.2rem;
+}
+.form-check input[type=checkbox] {
+  width:16px;height:16px;margin-top:3px;accent-color:var(--red);cursor:pointer;flex-shrink:0;
+}
+.form-check label {
+  font-size:0.8rem;font-weight:300;color:var(--grey);line-height:1.6;cursor:pointer;
+}
+.form-check a { color:var(--red); text-decoration:none; }
+
+.form-note-sm {
+  font-size:0.78rem;font-weight:300;color:var(--grey-dim);
+  display:flex;align-items:center;gap:0.4rem;margin-top:0.8rem;
+}
+
+@media(max-width:768px){
+  .termin-grid{grid-template-columns:1fr;gap:2.5rem;}
+  .form-row{grid-template-columns:1fr;}
+}
+
+/* ── ÖFFNUNGSZEITEN ── */
+#hours { background:var(--bg2); }
+
+.hours-wrap {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:5rem;
+  margin-top:2rem;
+  align-items:start;
+}
+.hours-table {}
+.hours-row {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:1rem 0;
+  border-bottom:1px solid var(--border);
+  font-family:var(--font-c);
+  font-size:0.9rem;
+  letter-spacing:0.04em;
+}
+.hours-row:last-child { border-bottom:none; }
+.day-name { color:var(--grey-dim); text-transform:uppercase; font-weight:600; letter-spacing:0.1em; }
+.day-time { color:var(--grey-dim); }
+.hours-row.open .day-name { color:var(--white); }
+.hours-row.open .day-time { color:var(--red); font-weight:700; font-size:1rem; }
+.hours-badge {
+  display:inline-flex;
+  align-items:center;
+  gap:0.3rem;
+  background:var(--red-glow);
+  border:1px solid rgba(192,34,42,0.3);
+  color:var(--red);
+  padding:0.2rem 0.6rem;
+  font-size:0.65rem;
+  font-weight:700;
+  letter-spacing:0.12em;
+  text-transform:uppercase;
+  margin-left:0.5rem;
+}
+
+.hours-info {
+  display:flex;
+  flex-direction:column;
+  gap:1.5rem;
+}
+.hours-info-card {
+  background:var(--bg3);
+  border:1px solid var(--border);
+  border-left:3px solid var(--red);
+  padding:1.5rem;
+}
+.hours-info-card h4 {
+  font-family:var(--font-h);
+  font-size:1.1rem;
+  letter-spacing:0.06em;
+  color:var(--white);
+  margin-bottom:0.5rem;
+}
+.hours-info-card p {
+  font-size:0.85rem;
+  font-weight:300;
+  color:var(--grey);
+  line-height:1.7;
+}
+.hours-info-card p a { color:var(--red); text-decoration:none; }
+
+@media(max-width:768px){
+  .hours-wrap{grid-template-columns:1fr;gap:2.5rem;}
+}
+
+/* ── REVIEWS ── */
+#reviews { background:var(--bg); }
+
+.reviews-grid {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:1px;
+  border:1px solid var(--border);
+  margin-top:2rem;
+}
+.review-card {
+  background:var(--bg2);
+  padding:2rem;
+  transition:background 0.3s;
+}
+.review-card:hover { background:var(--bg3); }
+.r-stars { display:flex; gap:3px; margin-bottom:1rem; color:var(--red); }
+.r-text {
+  font-size:0.9rem;
+  font-weight:300;
+  font-style:italic;
+  color:var(--grey);
+  line-height:1.8;
+  margin-bottom:1.2rem;
+}
+.r-author {
+  font-family:var(--font-c);
+  font-size:0.75rem;
+  font-weight:600;
+  letter-spacing:0.1em;
+  text-transform:uppercase;
+  color:var(--grey-dim);
+}
+.r-author span { color:var(--white); }
+.reviews-disclaimer {
+  margin-top:1.5rem;
+  font-size:0.72rem;
+  color:var(--grey-dim);
+  font-style:italic;
+  text-align:center;
+}
+
+@media(max-width:768px){ .reviews-grid{grid-template-columns:1fr;} }
+
+/* ── STANDORT ── */
+#standort { background:var(--bg2); }
+
+.standort-grid {
+  display:grid;
+  grid-template-columns:1fr 1.5fr;
+  gap:4rem;
+  margin-top:2rem;
+  align-items:start;
+}
+.standort-details { display:flex; flex-direction:column; gap:2rem; }
+.std-row {
+  display:flex;
+  gap:1.2rem;
+  align-items:flex-start;
+}
+.std-icon {
+  width:36px;height:36px;
+  background:var(--red-glow);
+  border:1px solid rgba(192,34,42,0.25);
+  display:flex;align-items:center;justify-content:center;
+  color:var(--red);
+  flex-shrink:0;
+}
+.std-txt {}
+.std-txt strong {
+  display:block;
+  font-family:var(--font-c);
+  font-size:0.72rem;
+  letter-spacing:0.14em;
+  text-transform:uppercase;
+  color:var(--red);
+  margin-bottom:0.3rem;
+}
+.std-txt p, .std-txt a {
+  font-size:0.9rem;
+  font-weight:300;
+  color:var(--grey);
+  line-height:1.6;
+  text-decoration:none;
+  transition:color 0.2s;
+}
+.std-txt a:hover { color:var(--white); }
+
+.map-box {
+  aspect-ratio:4/3;
+  background:var(--bg3);
+  border:1px solid var(--border);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:1rem;
+  color:var(--grey-dim);
+}
+.map-box svg { opacity:0.2; }
+.map-box span {
+  font-family:var(--font-c);
+  font-size:0.75rem;
+  letter-spacing:0.1em;
+  text-transform:uppercase;
+}
+
+@media(max-width:768px){ .standort-grid{grid-template-columns:1fr;gap:2rem;} }
+
+/* ── FOOTER ── */
+footer {
+  background: #050505;
+  border-top:1px solid var(--border);
+  padding:3.5rem 2.5rem 2rem;
+}
+.footer-inner {
+  max-width:1100px;
+  margin:0 auto;
+  display:grid;
+  grid-template-columns:2fr 1fr 1fr;
+  gap:3rem;
+  padding-bottom:2rem;
+  border-bottom:1px solid var(--border);
+  margin-bottom:1.5rem;
+}
+.f-brand-name {
+  font-family:var(--font-h);
+  font-size:2rem;
+  letter-spacing:0.06em;
+  color:var(--white);
+  margin-bottom:0.3rem;
+}
+.f-brand-name span { color:var(--red); }
+.f-brand-sub {
+  font-family:var(--font-c);
+  font-size:0.72rem;
+  letter-spacing:0.12em;
+  text-transform:uppercase;
+  color:var(--grey-dim);
+  margin-bottom:1rem;
+}
+.f-brand-desc {
+  font-size:0.85rem;
+  font-weight:300;
+  color:var(--grey-dim);
+  line-height:1.7;
+}
+.f-col h4 {
+  font-family:var(--font-c);
+  font-size:0.72rem;
+  font-weight:700;
+  letter-spacing:0.16em;
+  text-transform:uppercase;
+  color:var(--red);
+  margin-bottom:1rem;
+}
+.f-col p, .f-col a {
+  font-size:0.85rem;
+  font-weight:300;
+  color:var(--grey-dim);
+  line-height:2;
+  text-decoration:none;
+  display:block;
+  transition:color 0.2s;
+}
+.f-col a:hover { color:var(--white); }
+.f-col .open { color:var(--red); font-weight:600; }
+.footer-bottom {
+  max-width:1100px;
+  margin:0 auto;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  font-family:var(--font-c);
+  font-size:0.72rem;
+  letter-spacing:0.06em;
+  color:var(--grey-dim);
+}
+
+@media(max-width:768px){
+  .footer-inner{grid-template-columns:1fr;gap:2rem;}
+  footer{padding:3rem 1.2rem 2rem;}
+  .footer-bottom{flex-direction:column;gap:0.5rem;text-align:center;}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header id="hdr">
+  <a href="#hero" class="h-logo">TATTOO<span>4U</span></a>
+  <nav class="h-nav">
+    <a href="#about">Studio</a>
+    <a href="#services">Leistungen</a>
+    <a href="#portfolio">Portfolio</a>
+    <a href="#termin">Termin</a>
+    <a href="#standort">Standort</a>
+  </nav>
+  <a href="tel:+41791916218" class="h-call">
+    <i data-lucide="phone" style="width:14px;height:14px;"></i>
+    <span class="num">+41 79 191 62 18</span>
+    <span class="ico"><i data-lucide="phone" style="width:15px;height:15px;"></i></span>
+  </a>
+</header>
+
+<!-- FLOATING CALL (Mobile) -->
+<a href="tel:+41791916218" class="float-call" aria-label="Anrufen">
+  <i data-lucide="phone" style="width:22px;height:22px;"></i>
+</a>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-bg-pattern"></div>
+  <div class="hero-year">2013</div>
+
+  <div class="hero-content">
+    <div class="hero-tag">Wetzikon · Schweiz</div>
+    <h1 class="hero-title">
+      TATTOO
+      <span class="red">4U</span>
+    </h1>
+    <div class="hero-sub-row">
+      <p class="hero-slogan">Deine Haut ist die Leinwand.<br>Unsere Kunst bleibt für immer.</p>
+      <div class="hero-btns">
+        <a href="#termin" class="btn-red">
+          <i data-lucide="calendar" style="width:15px;height:15px;"></i>
+          Termin buchen
+        </a>
+        <a href="tel:+41791916218" class="btn-outline">
+          <span class="dsk"><i data-lucide="phone" style="width:14px;height:14px;"></i>+41 79 191 62 18</span>
+          <span class="mob"><i data-lucide="phone" style="width:14px;height:14px;"></i>Jetzt anrufen</span>
+        </a>
+      </div>
+    </div>
+  </div>
+  <div class="hero-scroll-hint"><div class="scroll-arrow"></div></div>
+</section>
+
+<!-- ÜBER UNS -->
+<section id="about">
+  <div class="inner">
+    <div class="about-grid">
+      <div class="about-img fi">
+        <div class="about-img-inner">
+          <svg width="120" height="120" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" style="opacity:0.12">
+            <circle cx="60" cy="60" r="55" stroke="#c0222a" stroke-width="1"/>
+            <circle cx="60" cy="60" r="35" stroke="#c0222a" stroke-width="1"/>
+            <circle cx="60" cy="60" r="15" stroke="#c0222a" stroke-width="1"/>
+            <line x1="5" y1="60" x2="115" y2="60" stroke="#c0222a" stroke-width="0.5"/>
+            <line x1="60" y1="5" x2="60" y2="115" stroke="#c0222a" stroke-width="0.5"/>
+            <path d="M60 20 L75 50 L60 42 L45 50 Z" stroke="#c0222a" stroke-width="1" fill="none"/>
+          </svg>
+        </div>
+        <div class="about-img-label">Tattoo &amp; Art Studio by Stellaris · <strong>Seit 2013</strong></div>
+      </div>
+      <div class="about-right">
+        <p class="sec-eyebrow fi d1">Über das Studio</p>
+        <h2 class="sec-title fi d2">Kunst,<br>die bleibt.</h2>
+        <p class="fi d3"><strong>Stellaris</strong> tätowiert seit 2013 und hat ihr Handwerk dort gelernt, wo Tattoo-Kunst zuhause ist – in den USA, bei renommierten Artists wie Lisa Fasulo und Caleb Morgan.</p>
+        <p class="fi d4">Zurück in der Schweiz eröffnete sie ihr Studio in einem der schönsten Orte Wetzikons: der historischen alten Spinnerei am Schönauweiher. Ein Raum mit Geschichte – ideal für Körperkunst, die Bestand hat.</p>
+        <p class="fi d5">Kein Fliessband. Kein Massengeschäft. Jedes Tattoo entsteht in enger Zusammenarbeit – mit Zeit, Gespräch und dem Anspruch, Kunst zu schaffen, nicht nur Motive zu stechen.</p>
+        <div class="about-nums fi d6">
+          <div class="num-item"><div class="num-val">12+</div><div class="num-lbl">Jahre Erfahrung</div></div>
+          <div class="num-item"><div class="num-val">USA</div><div class="num-lbl">Ausgebildet</div></div>
+          <div class="num-item"><div class="num-val">100%</div><div class="num-lbl">Individuell</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SERVICES -->
+<section id="services">
+  <div class="inner">
+    <p class="sec-eyebrow fi">Leistungen</p>
+    <h2 class="sec-title fi d1">Was wir machen</h2>
+    <div class="services-grid">
+      <div class="svc fi d1">
+        <div class="svc-num">01</div>
+        <div class="svc-icon"><i data-lucide="pen-tool" style="width:20px;height:20px;"></i></div>
+        <h3>Neu-Tattoos</h3>
+        <p>Von der ersten Skizze bis zum fertigen Kunstwerk. Fine-Line, Blackwork, Realism, Traditional – dein Stil, deine Geschichte, auf deiner Haut.</p>
+      </div>
+      <div class="svc fi d2">
+        <div class="svc-num">02</div>
+        <div class="svc-icon"><i data-lucide="layers" style="width:20px;height:20px;"></i></div>
+        <h3>Cover-up</h3>
+        <p>Altes Tattoo, das nicht mehr zu dir passt? Wir verwandeln es in etwas, das du wieder liebst. Erfahrung und Kreativität machen den Unterschied.</p>
+      </div>
+      <div class="svc fi d3">
+        <div class="svc-num">03</div>
+        <div class="svc-icon"><i data-lucide="circle" style="width:20px;height:20px;"></i></div>
+        <h3>Piercing</h3>
+        <p>Professionell gesetzt, hygienisch einwandfrei. Hochwertige, hautverträgliche Materialien. Mit Beratung zu Pflege und Heilung inklusive.</p>
+      </div>
+    </div>
+    <div class="svc-note fi d4">
+      <strong>Beratung inklusive</strong> — Jeder Termin beginnt mit einem persönlichen Gespräch. Kein Stress, kein Zeitdruck.
+    </div>
+  </div>
+</section>
+
+<!-- PORTFOLIO -->
+<section id="portfolio">
+  <div class="inner">
+    <div class="port-header">
+      <div>
+        <p class="sec-eyebrow fi">Unsere Arbeiten</p>
+        <h2 class="sec-title fi d1" style="margin-bottom:0;">Portfolio</h2>
+      </div>
+    </div>
+    <div class="port-grid">
+      <div class="port-item big fi d1"><i data-lucide="camera" style="width:36px;height:36px;"></i><span>Portfolio folgt</span></div>
+      <div class="port-item fi d2"><i data-lucide="camera" style="width:28px;height:28px;"></i><span>folgt</span></div>
+      <div class="port-item fi d3"><i data-lucide="camera" style="width:28px;height:28px;"></i><span>folgt</span></div>
+      <div class="port-item fi d4"><i data-lucide="camera" style="width:28px;height:28px;"></i><span>folgt</span></div>
+      <div class="port-item fi d5"><i data-lucide="camera" style="width:28px;height:28px;"></i><span>folgt</span></div>
+    </div>
+    <p class="port-note fi">Aktuelle Arbeiten auf Anfrage — <a href="tel:+41791916218">079 191 62 18</a></p>
+  </div>
+</section>
+
+<!-- TERMIN -->
+<section id="termin">
+  <div class="inner">
+    <div class="termin-grid">
+      <div class="termin-left">
+        <p class="sec-eyebrow fi">Kontakt</p>
+        <h2 class="sec-title fi d1">Termin<br>anfragen</h2>
+        <p class="fi d2">Schreib uns, was du dir vorstellst. Wir melden uns schnell zurück und besprechen alles in Ruhe – bevor der erste Stich gesetzt wird.</p>
+        <div class="termin-contact-row fi d3">
+          <i data-lucide="phone" style="width:16px;height:16px;"></i>
+          <a href="tel:+41791916218">+41 79 191 62 18</a>
+        </div>
+        <div class="termin-contact-row fi d4">
+          <i data-lucide="map-pin" style="width:16px;height:16px;"></i>
+          <span>Schönaustrasse 19, 8620 Wetzikon</span>
+        </div>
+        <div class="termin-contact-row fi d5">
+          <i data-lucide="clock" style="width:16px;height:16px;"></i>
+          <span>Samstag 10:30–17:30 · Weitere Termine nach Absprache</span>
+        </div>
+      </div>
+      <div class="fi d2">
+        <div class="form-row">
+          <div class="fg"><label>Name</label><input type="text" placeholder="Dein Name"></div>
+          <div class="fg"><label>Telefon</label><input type="tel" placeholder="+41 79 …"></div>
+        </div>
+        <div class="form-row full">
+          <div class="fg"><label>E-Mail</label><input type="email" placeholder="deine@email.ch"></div>
+        </div>
+        <div class="form-row full">
+          <div class="fg">
+            <label>Gewünschter Service</label>
+            <select>
+              <option value="">Bitte wählen …</option>
+              <option>Tattoo-Beratung</option>
+              <option>Cover-up / Überstechen</option>
+              <option>Piercing</option>
+              <option>Sonstiges</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row full">
+          <div class="fg"><label>Nachricht</label><textarea placeholder="Beschreib deinen Wunsch, die Körperstelle, deine Idee …"></textarea></div>
+        </div>
+        <div class="form-check">
+          <input type="checkbox" id="ds">
+          <label for="ds">Ich habe die <a href="#">Datenschutzerklärung</a> gelesen und stimme der Verarbeitung meiner Daten zu.</label>
+        </div>
+        <button class="btn-red" type="button" style="width:100%;justify-content:center;clip-path:none;">
+          <i data-lucide="send" style="width:15px;height:15px;"></i>
+          Anfrage absenden
+        </button>
+        <p class="form-note-sm"><i data-lucide="clock" style="width:12px;height:12px;"></i>Wir melden uns so schnell wie möglich bei dir.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ÖFFNUNGSZEITEN -->
+<section id="hours">
+  <div class="inner">
+    <p class="sec-eyebrow fi">Wann wir da sind</p>
+    <h2 class="sec-title fi d1">Öffnungszeiten</h2>
+    <div class="hours-wrap">
+      <div class="hours-table fi d2">
+        <div class="hours-row"><span class="day-name">Montag</span><span class="day-time">Geschlossen</span></div>
+        <div class="hours-row"><span class="day-name">Dienstag</span><span class="day-time">Geschlossen</span></div>
+        <div class="hours-row"><span class="day-name">Mittwoch</span><span class="day-time">Geschlossen</span></div>
+        <div class="hours-row"><span class="day-name">Donnerstag</span><span class="day-time">Geschlossen</span></div>
+        <div class="hours-row"><span class="day-name">Freitag</span><span class="day-time">Geschlossen</span></div>
+        <div class="hours-row open">
+          <span class="day-name">Samstag <span class="hours-badge">Offen</span></span>
+          <span class="day-time">10:30 – 17:30</span>
+        </div>
+        <div class="hours-row"><span class="day-name">Sonntag</span><span class="day-time">Geschlossen</span></div>
+      </div>
+      <div class="hours-info fi d3">
+        <div class="hours-info-card">
+          <h4>TERMINE NACH ABSPRACHE</h4>
+          <p>Du hast keine Zeit am Samstag? Kein Problem. Termine ausserhalb der regulären Öffnungszeiten sind nach Absprache möglich. Ruf einfach an: <a href="tel:+41791916218">+41 79 191 62 18</a></p>
+        </div>
+        <div class="hours-info-card">
+          <h4>BERATUNG KOSTENLOS</h4>
+          <p>Jedes Tattoo beginnt mit einem Gespräch. Wir nehmen uns Zeit für dich – ohne Zeitdruck und ohne versteckte Kosten.</p>
+        </div>
+        <div class="hours-info-card">
+          <h4>STANDORT</h4>
+          <p>In der historischen alten Spinnerei am Schönauweiher. Schönaustrasse 19, 8620 Wetzikon.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- REVIEWS -->
+<section id="reviews">
+  <div class="inner">
+    <p class="sec-eyebrow fi">Kundenstimmen</p>
+    <h2 class="sec-title fi d1">Was Kunden sagen</h2>
+    <div class="reviews-grid">
+      <div class="review-card fi d1">
+        <div class="r-stars">
+          <i data-lucide="star" style="width:14px;height:14px;fill:#c0222a;"></i>
+          <i data-lucide="star" style="width:14px;height:14px;fill:#c0222a;"></i>
+          <i data-lucide="star" style="width:14px;height:14px;fill:#c0222a;"></i>
+          <i data-lucide="star" style="width:14px;height:14px;fill:#c0222a;"></i>
+          <i data-lucide="star" style="width:14px;height:14px;fill:#c0222a;"></i>
+        </div>
+        <p class="r-text">„Stellaris hat sich wirklich Zeit genommen. Meine Idee wurde perfekt umgesetzt – besser als ich es mir vorgestellt hatte. Ich komme definitiv wieder."</p>
+        <span class="r-author"><span>Laura M.</span> · Wetzikon</span>
+      </div>
+      <div class="review-card fi d2">
+        <div class="r-stars">
+          <i data-lucide="star" style="width:14px;height:14px;fill:#c0222a;"></i>
+          <i data-lucide="star" style="width:14px;height:14px;fill:#c0222a;"></i>
+          <i data-lucide="star" style="width:14px;height:14px;fill:#c0222a;"></i>
+          <i data-lucide="star" style="width:14px;height:14px;fill:#c0222a;"></i>
+          <i data-lucide="star" style="width:14px;height:14px;fill:#c0222a;"></i>
+        </div>
+        <p class="r-text">„Das Cover-up ist unglaublich geworden. Das alte Tattoo ist vollständig verschwunden – und das neue sieht aus wie ein Meisterwerk. Absolute Empfehlung."</p>
+        <span class="r-author"><span>Marco T.</span> · Zürich</span>
+      </div>
+      <div class="review-card fi d3">
+        <div class="r-stars">
+          <i data-lucide="star" style="width:14px;height:14px;fill:#c0222a;"></i>
+          <i data-lucide="star" style="width:14px;height:14px;fill:#c0222a;"></i>
+          <i data-lucide="star" style="width:14px;height:14px;fill:#c0222a;"></i>
+          <i data-lucide="star" style="width:14px;height:14px;fill:#c0222a;"></i>
+          <i data-lucide="star" style="width:14px;height:14px;fill:#c0222a;"></i>
+        </div>
+        <p class="r-text">„Die Atmosphäre in der alten Spinnerei ist einzigartig. Professionell, persönlich, sauber. Mein Piercing wurde mit viel Sorgfalt gemacht – danke!"</p>
+        <span class="r-author"><span>Sophie K.</span> · Uster</span>
+      </div>
+    </div>
+    <p class="reviews-disclaimer fi">* Platzhalter-Bewertungen zur Demonstration. Echte Kundenbewertungen folgen.</p>
+  </div>
+</section>
+
+<!-- STANDORT -->
+<section id="standort">
+  <div class="inner">
+    <p class="sec-eyebrow fi">Wo wir sind</p>
+    <h2 class="sec-title fi d1">Standort</h2>
+    <div class="standort-grid">
+      <div class="standort-details">
+        <div class="std-row fi d1">
+          <div class="std-icon"><i data-lucide="map-pin" style="width:16px;height:16px;"></i></div>
+          <div class="std-txt">
+            <strong>Adresse</strong>
+            <p>Schönaustrasse 19<br>8620 Wetzikon<br><em style="font-size:0.82rem;color:var(--grey-dim);">In der historischen alten Spinnerei am Schönauweiher</em></p>
+          </div>
+        </div>
+        <div class="std-row fi d2">
+          <div class="std-icon"><i data-lucide="phone" style="width:16px;height:16px;"></i></div>
+          <div class="std-txt">
+            <strong>Telefon</strong>
+            <a href="tel:+41791916218">+41 79 191 62 18</a>
+          </div>
+        </div>
+        <div class="std-row fi d3">
+          <div class="std-icon"><i data-lucide="clock" style="width:16px;height:16px;"></i></div>
+          <div class="std-txt">
+            <strong>Öffnungszeiten</strong>
+            <p>Samstag: 10:30–17:30 Uhr<br>Andere Termine nach Absprache</p>
+          </div>
+        </div>
+        <div class="std-row fi d4">
+          <div class="std-icon"><i data-lucide="building-2" style="width:16px;height:16px;"></i></div>
+          <div class="std-txt">
+            <strong>Besonderheit</strong>
+            <p>Historisches Gebäude der alten Spinnerei – einzigartiges Ambiente für Körperkunst.</p>
+          </div>
+        </div>
+      </div>
+      <div id="leaflet-map" class="fi d2" style="height:400px;border:1px solid var(--border);z-index:1;"></div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-inner">
+    <div>
+      <div class="f-brand-name">TATTOO<span>4U</span></div>
+      <div class="f-brand-sub">Tattoo &amp; Art Studio by Stellaris</div>
+      <p class="f-brand-desc">Professionelles Tattoo- und Piercingstudio in Wetzikon. Seit 2013. Ausgebildet in den USA. Jedes Tattoo ein Einzelstück.</p>
+    </div>
+    <div class="f-col">
+      <h4>Kontakt</h4>
+      <a href="tel:+41791916218">+41 79 191 62 18</a>
+      <p>Schönaustrasse 19</p>
+      <p>8620 Wetzikon</p>
+    </div>
+    <div class="f-col">
+      <h4>Öffnungszeiten</h4>
+      <p>Mo–Fr Geschlossen</p>
+      <p class="open">Sa 10:30–17:30</p>
+      <p>So Geschlossen</p>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2026 Tattoo4U – Tattoo &amp; Art Studio by Stellaris · Alle Rechte vorbehalten</span>
+    <span>Gemacht von <strong style="color:var(--white);">Voltrix</strong> für Tattoo4U</span>
+  </div>
+</footer>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+lucide.createIcons();
+
+// Leaflet Map – Schönaustrasse 19, 8620 Wetzikon
+const map = L.map('leaflet-map', { zoomControl: true, scrollWheelZoom: false }).setView([47.3205, 8.7958], 16);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>',
+  maxZoom: 19
+}).addTo(map);
+const redIcon = L.divIcon({
+  className: '',
+  html: `<div style="width:14px;height:14px;background:#c0222a;border:2px solid #f0ece4;border-radius:50%;box-shadow:0 0 12px rgba(192,34,42,0.8);"></div>`,
+  iconSize: [14,14],
+  iconAnchor: [7,7]
+});
+L.marker([47.3205, 8.7958], { icon: redIcon })
+  .addTo(map)
+  .bindPopup('<strong style="color:#c0222a;">TATTOO4U</strong><br>Schönaustrasse 19<br>8620 Wetzikon')
+  .openPopup();
+
+// Scroll fade-in
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('on'); });
+}, { threshold:0.1, rootMargin:'0px 0px -30px 0px' });
+document.querySelectorAll('.fi').forEach(el => obs.observe(el));
+
+// Header border on scroll
+const hdr = document.getElementById('hdr');
+window.addEventListener('scroll', () => {
+  hdr.style.borderBottomColor = window.scrollY > 60 ? 'rgba(192,34,42,0.25)' : '#1e1e1e';
+}, { passive:true });
+}); // end DOMContentLoaded
+</script>
+</body>
+</html>
